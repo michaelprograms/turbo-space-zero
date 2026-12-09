@@ -256,10 +256,37 @@ export function countCellBackgrounds(layerData) {
   return count;
 }
 
+// Edits replace only the edited layer's grid, so per-layer results are cached
+// by grid identity: an edit re-walks one layer instead of all of them.
+const layerCountsCache = new WeakMap();
+export function countLayer(layerData) {
+  let counts = layerCountsCache.get(layerData);
+  if (!counts) {
+    counts = {
+      rooms: countEnabledRooms(layerData),
+      links: countExitLinks(layerData),
+      bgs: countCellBackgrounds(layerData),
+    };
+    layerCountsCache.set(layerData, counts);
+  }
+  return counts;
+}
+
+// Serialized length per layer object (covers its name/id as well as its grid).
+const layerJsonLengthCache = new WeakMap();
 export function estimateMapKbSize(mapLayers) {
   // Measure what actually gets stored (sparse/pruned), not the dense in-memory grid.
-  const sparse = (mapLayers ?? []).map(serializeLayer);
-  return (JSON.stringify(sparse).length / 1024).toFixed(1);
+  const layers = mapLayers ?? [];
+  let length = 2 + Math.max(0, layers.length - 1); // the array's [] and commas
+  for (const layer of layers) {
+    let len = layerJsonLengthCache.get(layer);
+    if (len === undefined) {
+      len = JSON.stringify(serializeLayer(layer)).length;
+      layerJsonLengthCache.set(layer, len);
+    }
+    length += len;
+  }
+  return (length / 1024).toFixed(1);
 }
 
 // Filename-safe local timestamp: YYYY-MM-DD_HHMMSS (sorts chronologically, human-readable)

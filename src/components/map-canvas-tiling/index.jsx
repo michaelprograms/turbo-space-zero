@@ -1,4 +1,5 @@
 import Map2DCanvas from '../map-2d-canvas';
+import { EMPTY_SET } from '../map-view/utils';
 import { TilingGrid, TileWrapper, TileLabel } from './style.js';
 
 function getGridColumns(tilingMode, layerCount) {
@@ -74,7 +75,7 @@ function MapCanvasTiling({
             showChunks={showChunks}
             showLabels={showLabels}
             theme={theme}
-            selectedCells={i === focusLayer ? selectedCells : new Set()}
+            selectedCells={i === focusLayer ? selectedCells : EMPTY_SET}
           />
         </TileWrapper>
       ))}

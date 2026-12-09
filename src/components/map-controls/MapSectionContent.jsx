@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { estimateMapKbSize, countEnabledRooms, countExitLinks, countCellBackgrounds } from '../map-view/utils';
+import { estimateMapKbSize, countLayer } from '../map-view/utils';
 import { DIRECTION_GRID } from './constants';
 import {
   MapButtonGroupExits,
@@ -61,13 +61,15 @@ function MapSectionContent({
   }, [layers, kb.layers]);
   const mapKbSize = kb.size;
 
-  // Counts also only run while the section is open (≈9 ms per edit on big maps).
+  // Counts also only run while the section is open, and are cached per layer
+  // so an edit re-counts just the layer it touched.
   const counts = useMemo(() => {
-    const total = (count) => layers.reduce((sum, layer) => sum + count(layer.data ?? []), 0);
+    const active = countLayer(mapData);
+    const total = (key) => layers.reduce((sum, layer) => sum + countLayer(layer.data ?? [])[key], 0);
     return {
-      rooms: [countEnabledRooms(mapData), total(countEnabledRooms)],
-      links: [countExitLinks(mapData), total(countExitLinks)],
-      bgs: [countCellBackgrounds(mapData), total(countCellBackgrounds)],
+      rooms: [active.rooms, total('rooms')],
+      links: [active.links, total('links')],
+      bgs: [active.bgs, total('bgs')],
     };
   }, [mapData, layers]);
 
